@@ -1,6 +1,6 @@
 # Credits & upstream sources
 
-All of the engineering here is **other people's work**. This repo only assembles version-matched copies, documents the gotchas, and adds one finding (Arc's native FEL path). Please thank and follow the authors upstream.
+All of the engineering here is **other people's work**. This repo only assembles version-matched copies and documents the gotchas. Please thank and follow the authors upstream. *(An earlier version claimed Arc played FEL natively — that was my error; corrected with thanks to the Arc developer. See [evidence/arc-fel-correction.md](evidence/arc-fel-correction.md).)*
 
 ## People
 
@@ -11,7 +11,7 @@ All of the engineering here is **other people's work**. This repo only assembles
 - **Team CoreELEC** — underlying Dolby Vision / FEL groundwork
 - **openensemble** — the onn 4K Pro unlock/root tooling
 - **NuvioMedia** — the official Nuvio TV app
-- **ysosrs123** — the Nuvio **Arc** GPL-3.0 fork whose native P7 FEL path makes the Zygisk patch unnecessary
+- **ysosrs123** — the Nuvio **Arc** GPL-3.0 fork (a solid P7-capable player); and thanks to the Arc developer for correcting my mistaken "native FEL" claim
 
 ## Upstream repositories
 

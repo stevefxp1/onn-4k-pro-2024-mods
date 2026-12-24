@@ -1,6 +1,8 @@
-# onn 4K Pro 2024 (gen-1): root + Dolby Vision P7 FEL + lossless audio — Arc does FEL natively, no Zygisk patch
+# onn 4K Pro 2024 (gen-1): root + Dolby Vision P7 FEL + lossless audio
 
-*A consolidated, firmware-matched mod guide for the **2024 ("gen-1") onn 4K Pro** (board `jarvis`, Amlogic S905X4). Everything is credited to the original module authors, with official links + checksums. The one **new** thing here: **Nuvio Arc plays Dolby Vision Profile 7 FEL through its own native path — you can skip the kushmint Zygisk patch entirely.** Full proof logs: [`evidence/arc-native-fel-proof.md`](evidence/arc-native-fel-proof.md).*
+*A consolidated, firmware-matched mod guide for the **2024 ("gen-1") onn 4K Pro** (board `jarvis`, Amlogic S905X4). Everything is credited to the original module authors, with official links + checksums.*
+
+> **⚠️ Correction (2026-12):** An earlier version of this guide claimed **Nuvio Arc plays Profile 7 FEL natively, so you could skip the patch modules.** **That was wrong**, and my thanks to the Nuvio **Arc** developer for catching it. Arc (with Dolby Vision handling = Off) plays a P7 file as a Dolby Vision picture from the **base layer + RPU**, but it does **not** render the **Full Enhancement Layer** — it never opens `/dev/dvfel`. The log lines I cited as proof were **stream-detection / capability** flags, not evidence of FEL compositing. **To actually get FEL on this box you need a FEL-aware player that feeds `/dev/dvfel` — the patched VLC FEL / Kodi FEL builds, or the kushmint patch modules.** Full write-up: [`evidence/arc-fel-correction.md`](evidence/arc-fel-correction.md).
 
 ---
 
@@ -9,7 +11,7 @@
 - **[CREDITS.md](CREDITS.md)** — the authors and upstream repos (please thank them)
 - **[NOTICE.md](NOTICE.md)** — mirroring / licensing / attribution note
 - **[`modules/`](modules/)** — the firmware-matched Magisk zips, mirrored for convenience, with [`SHA256SUMS.txt`](modules/SHA256SUMS.txt) — **prefer the upstream repos** for the authoritative, updatable copies
-- **[`evidence/`](evidence/arc-native-fel-proof.md)** — before/after logs proving Arc's native FEL path
+- **[`evidence/`](evidence/arc-fel-correction.md)** — the Arc-FEL correction: why the earlier "native FEL" claim was wrong, and how to really verify FEL
 
 > Found this via a short Reddit post? This repo is the full write-up. Open an issue for corrections.
 
@@ -20,12 +22,12 @@
 The **2024** onn 4K Pro (board **jarvis**, device **SNA**, Amlogic **S905X4**, Android 14, firmware **16202347**) can do all of this today, with firmware-matched Magisk modules:
 
 - ✅ **Unlock + root** (Magisk)
-- ✅ **Dolby Vision Profile 7 FEL** (Full Enhancement Layer — the real dual-layer thing, not MEL) on a Dolby-Vision display
+- ✅ **Dolby Vision Profile 7 FEL** (Full Enhancement Layer — the real dual-layer thing, not MEL) on a Dolby-Vision display — **with a FEL-aware player** (see Part 2)
 - ✅ **Lossless audio** — TrueHD (incl. TrueHD Atmos), DTS-HD MA, DTS:X bitstream — **but only if your audio chain supports eARC + a lossless decoder** (see Part 3)
 
-**Big one:** most guides pair FEL with kushmint's Nuvio/Stremio/Syncler **Zygisk patch** modules. I tested with **Nuvio Arc** and confirmed (logs in [`evidence/`](evidence/arc-native-fel-proof.md)) that **Arc reaches Profile 7 FEL through its own native path to `/dev/dvfel` — the Zygisk patch is not involved and can be removed entirely.** All you need for Arc is the **dvfel kernel module** + Arc with **Dolby Vision handling = Off (native)**.
+**FEL needs a FEL-aware player.** The `dvfel` kernel module creates `/dev/dvfel`, but something has to actually **feed the enhancement layer into it.** The patched **VLC FEL** / **Kodi FEL** builds and the kushmint **Nuvio/Stremio/Syncler Zygisk patch** modules do that. **Nuvio Arc does not** — it plays P7 as a base-layer DV picture only (see the correction above). So for FEL you still need one of the patched players.
 
-Everything here is credited to the real authors (see **[CREDITS.md](CREDITS.md)**). Download the binaries from their official repos (links below); this repo just consolidates versions, checksums, gotchas, and the Arc finding for gen-1 owners.
+Everything here is credited to the real authors (see **[CREDITS.md](CREDITS.md)**). Download the binaries from their official repos (links below); this repo just consolidates versions, checksums, and gotchas for gen-1 owners.
 
 ---
 
@@ -52,13 +54,13 @@ If those don't match, **stop** — this package isn't for your unit.
 
 - **djnice** — the original `dvfel` kernel work
 - **signde** — Fire TV FEL module groundwork
-- **kushmint** — onn 4K Pro FEL + player patch modules, and the ONN4k-FEL-Players builds
-- **mihir-io** — the **2024 / jarvis** ports used here (FEL module + the lossless-audio pair), firmware-gated to this exact box
+- **kushmint** — onn 4K Pro FEL + player patch modules, and the ONN4k-FEL-Players builds (the actual FEL route)
+- **mihir-io** — the **2024 / jarvis** ports used here (FEL kernel module + the lossless-audio pair), firmware-gated to this exact box
 - **Team CoreELEC** — underlying DV/FEL groundwork
 - **openensemble** — the onn 4K Pro unlock/root tooling
-- **NuvioMedia** (official Nuvio TV) and **ysosrs123** (the Nuvio **Arc** GPL-3.0 fork) — the player whose native P7 FEL path makes the Zygisk patch unnecessary
+- **NuvioMedia** (official Nuvio TV) and **ysosrs123** (the Nuvio **Arc** GPL-3.0 fork) — a solid P7-capable player; and thanks to the Arc developer for correcting my mistaken "native FEL" claim
 
-I only assembled, version-matched, and documented the Arc-native finding. All the hard engineering is theirs. See **[CREDITS.md](CREDITS.md)** for full links.
+I only assembled, version-matched, and documented this for gen-1 owners. All the hard engineering is theirs — and the FEL correction is theirs too. See **[CREDITS.md](CREDITS.md)** for full links.
 
 ---
 
@@ -104,36 +106,38 @@ A factory reset **keeps** root, bootloader unlock, and firmware — but it **wip
    ➡️ https://github.com/mihir-io/Onn4KPro2024-DolbyVision-FEL (release `v2026.12.13.2-jarvis`, asset `onn-dvfel-jarvis-16202347-magisk.zip` — also mirrored in [`modules/`](modules/))
    Install in Magisk → reboot → confirm `/dev/dvfel` exists:
    ```
-   adb shell su -c 'ls -l /dev/dvfel'   # -> crw-rw-rw- ... 10, 116 ...
+   adb shell su -c 'ls -l /dev/dvfel'   # -> crw-rw-rw- ... 10, NNN ...
    ```
-3. A **FEL-aware player.** Two routes:
+   The module also creates the device on an HDR10 box — the node existing is **not** proof FEL is rendering (that was my original mistake). See verification below.
+3. A **FEL-aware player that actually feeds `/dev/dvfel`.**
 
-### Route A (recommended) — Nuvio **Arc**, native, no Zygisk patch
-Arc has its **own** Profile 7 FEL path straight to `/dev/dvfel`. Set **Dolby Vision handling = Off (native)** in Arc and play a P7 FEL title. That's it — **no kushmint Nuvio/Stremio/Syncler patch module required.** (Tested on Arc 1.2.0-arc.9.2.)
+### Route A (the FEL route) — patched VLC FEL / Kodi FEL / patch modules
+FEL only renders if the player **writes the enhancement layer to `/dev/dvfel`.** The players that do this are the **patched builds**:
+- **kushmint ONN4k-FEL-Players** — VLC FEL / Kodi FEL builds with the FEL path baked in.
+- **kushmint Nuvio/Stremio/Syncler Zygisk patch modules** — add the FEL path to those apps' built-in players (need Zygisk + the dvfel kernel module):
+  - https://github.com/kushmint/ONN4k-NuvioPatchModule
+  - https://github.com/kushmint/ONN4k-StremioPatchModule
+  - https://github.com/kushmint/ONN4k-SynclerPatchModule
+> Heads-up: some kushmint repos describe the "2nd-gen" (jarvis2) box; use the **dvfel kernel module from mihir-io** (above) for the 2024 jarvis box, and treat the patch builds/modules as the userspace player hook on top of it. Verify on your own hardware.
 
-**Get Arc:** it's a GPL-3.0 community fork of the official Nuvio TV app.
-➡️ https://github.com/ysosrs123/NuvioTV-Fork (releases → `1.2.0-arc.9.2` or newer)
-⚠️ **The onn 4K Pro is 32-bit — install the `armeabi-v7a` APK, not arm64:**
-`app-full-armeabi-v7a-release.apk`
+### Route B — Nuvio Arc: plays P7, but NOT FEL
+Arc (Dolby Vision handling = Off) will play a Profile 7 file and your TV will show **Dolby Vision** — but from the **base layer + RPU only.** Arc does **not** open `/dev/dvfel` and does **not** composite the Full Enhancement Layer. It's a perfectly good player if you don't specifically need FEL; just don't expect the enhancement layer. (Confirmed with the Arc developer — see [`evidence/arc-fel-correction.md`](evidence/arc-fel-correction.md).)
 
-**How to verify FEL actually engaged** (logcat while playing a P7 FEL title):
+### How to actually verify FEL (don't trust the detection lines)
+Here's the trap I fell into. The kernel module prints a recognition line for **every** player, and a native-DV player logs capability flags that *look* like success. These lines look like proof but are **NOT**:
 ```
-dvfel: DV stream N: profile 7 FEL (... tries 0)
-DV_NATIVE_P7: el=FEL elInStream=true felModule=not seen devDvfel=true
-dv_mode = IPT_TUNNEL   /   dolby_status: 1
+dvfel: DV stream N: profile 7 FEL (... tries 0)        <- recognition only; fires for ANY player
+DV_NATIVE_P7: el=FEL elInStream=true devDvfel=true     <- EL *detected* in stream + node *exists*; NOT "rendered"
 ```
-- `el=FEL` = Full Enhancement Layer (the good one). `tries 0` = locked on first try.
-- `felModule=not seen` = Arc is **not** using the kushmint patch — it drove `/dev/dvfel` itself.
-- A `MediaCodec NoSupport dvhe.07.06` line is **normal** — the HW decoder can't do P7 alone, which is exactly what hands off to the dvfel path. Not an error.
+The checks that **actually** confirm FEL is engaged:
+- the dvfel recognition line ends with **`, FEL session`** (a player is really feeding the EL — plain recognition has no such suffix), **and**
+- the **player process holds `/dev/dvfel` open** during playback:
+  ```
+  adb shell su -c 'lsof /dev/dvfel'                    # or: ls -l /proc/<player-pid>/fd | grep dvfel
+  ```
+- the module guide's **red FEL test pattern** shows FEL decode on the TV (a steady "THIS DEVICE CAN DECODE FEL").
 
-I proved the patch is unneeded by **disabling and then deleting** the kushmint Nuvio patch, rebooting, and replaying — FEL fired identically with only `onn_dvfel_jarvis` present. (Full before/after logs: [`evidence/arc-native-fel-proof.md`](evidence/arc-native-fel-proof.md).)
-
-### Route B — other players (VLC FEL / Kodi FEL / patch modules)
-If you don't use Arc, kushmint's **ONN4k-FEL-Players** (VLC FEL / Kodi FEL) and the **Nuvio/Stremio/Syncler Zygisk patch modules** play P7 FEL in those apps' built-in players. They need Zygisk + the same `onn_dvfel` kernel module.
-- https://github.com/kushmint/ONN4k-NuvioPatchModule
-- https://github.com/kushmint/ONN4k-StremioPatchModule
-- https://github.com/kushmint/ONN4k-SynclerPatchModule
-> Heads-up: some of kushmint's repos describe the "2nd gen" (jarvis2) box; use the **dvfel kernel module from mihir-io** (above) for the 2024 jarvis box, and treat the patch modules as the userspace player hook on top of it. Verify on your own hardware.
+If `/dev/dvfel` is never opened and you never see `, FEL session`, you're watching **base-layer DV, not FEL** — regardless of how "Dolby Vision" the TV says it is.
 
 **Note on sources:** Profile 7 FEL exists on **UHD Blu-ray discs**, not typical streaming. Use your own legally-obtained content.
 
@@ -168,6 +172,7 @@ If you don't use Arc, kushmint's **ONN4k-FEL-Players** (VLC FEL / Kodi FEL) and 
 
 ## What does NOT work on gen-1 (so you don't waste time)
 
+- ❌ **FEL in Nuvio Arc.** Arc plays P7 as base-layer DV only; it does not render the enhancement layer. Use a patched player (Part 2, Route A).
 - ❌ **kushmint `ONN4k-Dolby-Vision-FEL`** (and kushmint's main **lossless-audio** module) — these target the **2nd-gen jarvis2 / S905X5(M)** box. They're SHA/fingerprint-gated and will **abort or silently no-op** on the 2024 jarvis box. Use **mihir-io's** jarvis ports instead (this package).
 - ❌ Expecting lossless audio to improve anything over **plain ARC** — it won't (Part 3).
 - ❌ HDR10-only TV for FEL — FEL is display-led; you need a DV panel.
